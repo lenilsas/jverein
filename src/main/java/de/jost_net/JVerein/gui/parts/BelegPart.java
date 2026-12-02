@@ -41,6 +41,8 @@ import de.jost_net.JVerein.util.JVDateFormatTTMMJJJJ;
 import de.willuhn.datasource.rmi.DBIterator;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.Part;
+import de.willuhn.jameica.gui.extension.Extendable;
+import de.willuhn.jameica.gui.extension.ExtensionRegistry;
 import de.willuhn.jameica.gui.formatter.DateFormatter;
 import de.willuhn.jameica.gui.parts.ButtonArea;
 import de.willuhn.jameica.gui.parts.Column;
@@ -51,13 +53,15 @@ import de.willuhn.jameica.system.Application;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 
-public class BelegPart implements Part
+public class BelegPart implements Part, Extendable
 {
   private AutoUpdateTablePart docsList;
 
   private AbstractBelegDBObject currentObject;
 
   private BelegMessageConsumer consumer = new BelegMessageConsumer();
+
+  private ButtonArea butts;
 
   @Override
   public void paint(Composite parent) throws RemoteException
@@ -66,7 +70,8 @@ public class BelegPart implements Part
 
     grDokument.getComposite().setLayout(new GridLayout(1, false));
 
-    ButtonArea butts = new ButtonArea();
+    butts = new ButtonArea();
+    ExtensionRegistry.extend(this);
     butts.addButton("Beleg zuordnen", new BelegZuordnenAction(this, null),
         getCurrentObject(), false, "document-new.png");
     butts.addButton("Neu", new BelegNewAction(), getCurrentObject(), false,
@@ -85,6 +90,18 @@ public class BelegPart implements Part
     grDokument.getComposite().setLayoutData(gridData);
 
     Application.getMessagingFactory().registerMessageConsumer(consumer);
+  }
+
+  public void addButton(String label, de.willuhn.jameica.gui.Action action,
+      String icon)
+  {
+    butts.addButton(label, action, getCurrentObject(), false, icon);
+  }
+
+  @Override
+  public String getExtendableID()
+  {
+    return this.getClass().getName();
   }
 
   private AbstractBelegDBObject getCurrentObject()
@@ -148,7 +165,7 @@ public class BelegPart implements Part
    * 
    * @param filename
    */
-  private void addFile(String[] filenames)
+  public void addFile(String[] filenames)
   {
     try
     {
