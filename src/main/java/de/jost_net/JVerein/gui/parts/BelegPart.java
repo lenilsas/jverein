@@ -27,6 +27,7 @@ import org.eclipse.swt.widgets.Composite;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Messaging.BelegRemoveMessage;
+import de.jost_net.JVerein.Messaging.GuiExtendMessage;
 import de.jost_net.JVerein.gui.action.BelegNewAction;
 import de.jost_net.JVerein.gui.action.BelegZuordnenAction;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -76,6 +77,12 @@ public class BelegPart implements Part, Extendable
         getCurrentObject(), false, "document-new.png");
     butts.addButton("Neu", new BelegNewAction(), getCurrentObject(), false,
         "document-new.png");
+
+    Application.getMessagingFactory().sendSyncMessage(new GuiExtendMessage(
+        "jverein.beleg", getCurrentObject(), (label, action, icon) -> {
+          butts.addButton(label, action, getCurrentObject(), false, icon);
+        }));
+
     butts.paint(grDokument.getComposite());
     grDokument.addPart(getTablePart());
 
