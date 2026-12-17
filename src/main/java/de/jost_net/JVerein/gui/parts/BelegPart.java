@@ -27,7 +27,6 @@ import org.eclipse.swt.widgets.Composite;
 import de.jost_net.JVerein.Einstellungen;
 import de.jost_net.JVerein.DBTools.DBTransaction;
 import de.jost_net.JVerein.Messaging.BelegRemoveMessage;
-import de.jost_net.JVerein.Messaging.GuiExtendMessage;
 import de.jost_net.JVerein.gui.action.BelegNewAction;
 import de.jost_net.JVerein.gui.action.BelegZuordnenAction;
 import de.jost_net.JVerein.gui.action.EditAction;
@@ -76,16 +75,12 @@ public class BelegPart implements Part, Extendable
     butts.addButton("Neu", new BelegNewAction(), getCurrentObject(), false,
         "document-new.png");
 
-    Application.getMessagingFactory().sendSyncMessage(new GuiExtendMessage(
-        "jverein.beleg", getCurrentObject(), (label, action, icon) -> {
-          butts.addButton(label, action, getCurrentObject(), false, icon);
-        }));
-
     butts.paint(grDokument.getComposite());
     grDokument.addPart(getTablePart());
 
     grDokument.getComposite().addDisposeListener(e -> {
       Application.getMessagingFactory().unRegisterMessageConsumer(consumer);
+
     });
 
     DragnDropUtil.setDragDrop(grDokument.getComposite(), f -> addFile(f));
@@ -106,7 +101,7 @@ public class BelegPart implements Part, Extendable
   @Override
   public String getExtendableID()
   {
-    return this.getClass().getName();
+    return "beleg.part";
   }
 
   private AbstractBelegDBObject getCurrentObject()
@@ -194,7 +189,16 @@ public class BelegPart implements Part, Extendable
         getCurrentObject().addBeleg(document);
 
         DBTransaction.commit();
-        docsList.addItem(document);
+        GUI.getDisplay().asyncExec(() -> {
+          try
+          {
+            docsList.addItem(document);
+          }
+          catch (RemoteException e)
+          {
+            Logger.error("Fehler beim hinzufügen des Belegs", e);
+          }
+        });
       }
     }
     catch (RemoteException e)
