@@ -492,11 +492,8 @@ public class AbrechnungSEPA extends SEPASupport
         sp.setSteuer(bg.getSteuer());
       }
 
-      ArrayList<SollbuchungPosition> positionen = new ArrayList<>();
-      positionen.add(sp);
-
       return erstelleSollbuchung(m, mZahler, mZahler.getZahlungsweg(),
-          positionen, param, abrl);
+          List.of(sp), param, abrl);
 
     }
     catch (Exception e)
@@ -579,12 +576,8 @@ public class AbrechnungSEPA extends SEPASupport
             sp.setSteuer(z.getSteuer());
           }
 
-          ArrayList<SollbuchungPosition> positionen = new ArrayList<>();
-
-          positionen.add(sp);
-
           Sollbuchung sollbuchung = erstelleSollbuchung(m, mZahler, zahlungsweg,
-              positionen, param, abrl);
+              List.of(sp), param, abrl);
 
           sollbuchungen.add(sollbuchung);
         }
@@ -650,11 +643,8 @@ public class AbrechnungSEPA extends SEPASupport
         .trimToEmpty((String) Einstellungen.getEinstellung(Property.IBAN)));
     ls_properties.setProperty("src.name", StringTool
         .trimToEmpty((String) Einstellungen.getEinstellung(Property.NAME)));
-
     String epochtime = Long.toString(System.currentTimeMillis());
-
     DateFormat isoDate = new SimpleDateFormat(SepaUtil.DATE_FORMAT);
-
     ls_properties.setProperty("sepaid", epochtime);
     ls_properties.setProperty("pmtinfid", epochtime);
     ls_properties.setProperty("sequencetype", "RCUR");
@@ -710,7 +700,6 @@ public class AbrechnungSEPA extends SEPASupport
       @SuppressWarnings("unchecked")
       ISEPAGenerator<Properties> sepagenerator = SEPAGeneratorFactory
           .get("LastSEPA", param.sepaVersion);
-
       sepagenerator.generate(ls_properties, os, true);
     }
   }
@@ -842,20 +831,20 @@ public class AbrechnungSEPA extends SEPASupport
     ls.setAbrechnungslauf(Integer.parseInt(abrl.getID()));
     ls.setMitglied(erste.getZahlerId().intValue());
 
-    Mitglied zahler = erste.getZahler();
+    Mitglied m = erste.getZahler();
 
-    ls.setPersonenart(zahler.getPersonenart());
-    ls.setAnrede(zahler.getAnrede());
-    ls.setTitel(zahler.getTitel());
-    ls.setName(zahler.getName());
-    ls.setVorname(zahler.getVorname());
-    ls.setStrasse(zahler.getStrasse());
-    ls.setAdressierungszusatz(zahler.getAdressierungszusatz());
-    ls.setPlz(zahler.getPlz());
-    ls.setOrt(zahler.getOrt());
-    ls.setStaat(zahler.getStaatCode());
-    ls.setEmail(zahler.getEmail());
-    ls.setGeschlecht(zahler.getGeschlecht());
+    ls.setPersonenart(m.getPersonenart());
+    ls.setAnrede(m.getAnrede());
+    ls.setTitel(m.getTitel());
+    ls.setName(m.getName());
+    ls.setVorname(m.getVorname());
+    ls.setStrasse(m.getStrasse());
+    ls.setAdressierungszusatz(m.getAdressierungszusatz());
+    ls.setPlz(m.getPlz());
+    ls.setOrt(m.getOrt());
+    ls.setStaat(m.getStaatCode());
+    ls.setEmail(m.getEmail());
+    ls.setGeschlecht(m.getGeschlecht());
 
     // Bei nicht kompakter Abbuchung Daten des Mitglieds und nicht die des
     // Zahlers verwenden.
@@ -876,7 +865,7 @@ public class AbrechnungSEPA extends SEPASupport
       {
         zweck = getVerwendungszweckName(mitglied, zweck);
       }
-      else if (!zahler.getID().equals(mitglied.getID()))
+      else if (!m.getID().equals(mitglied.getID()))
       {
         zweck += " " + mitglied.getName().toUpperCase() + ", "
             + mitglied.getVorname().toUpperCase();
@@ -887,11 +876,11 @@ public class AbrechnungSEPA extends SEPASupport
 
     ls.setVerwendungszweck(String.join(", ", verwendungszwecke));
     ls.setBetrag(betrag);
-    ls.setBic(zahler.getBic());
-    ls.setIban(zahler.getIban());
-    ls.setMandatDatum(zahler.getMandatDatum());
+    ls.setBic(m.getBic());
+    ls.setIban(m.getIban());
+    ls.setMandatDatum(m.getMandatDatum());
     ls.setMandatSequence("RCUR");
-    ls.setMandatID(zahler.getMandatID());
+    ls.setMandatID(m.getMandatID());
 
     return ls;
   }
@@ -1283,7 +1272,7 @@ public class AbrechnungSEPA extends SEPASupport
   }
 
   private Sollbuchung erstelleSollbuchung(Mitglied mitglied, Mitglied zahler,
-      int zahlungsweg, ArrayList<SollbuchungPosition> positionen,
+      int zahlungsweg, List<SollbuchungPosition> positionen,
       AbrechnungSEPAParam param, Abrechnungslauf abrl)
       throws RemoteException, ApplicationException
   {
