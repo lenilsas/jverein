@@ -48,6 +48,11 @@
     <assembly.plugin.xml>${release.plugin.dir}/plugin.xml</assembly.plugin.xml>
     <plugin.zip.path>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}/${release.filename}</plugin.zip.path>
 
+    <!-- SpotBugs Analyse -->
+    <dep.plugin.spotbugs.version>4.10.5.0</dep.plugin.spotbugs.version>
+    <spotbugs.effort>Max</spotbugs.effort>
+    <spotbugs.threshold>Low</spotbugs.threshold>
+
     <dep.plugin.build-helper.version>3.9.0</dep.plugin.build-helper.version>
     <dep.plugin.download.version>1.13.0</dep.plugin.download.version>
     <dep.plugin.license.version>2.10.1</dep.plugin.license.version>
@@ -378,6 +383,28 @@
           </execution>
         </executions>
       </plugin>
+
+    <plugin>
+      <groupId>com.github.spotbugs</groupId>
+      <artifactId>spotbugs-maven-plugin</artifactId>
+      <version>${dep.plugin.spotbugs.version}</version>
+      <configuration>
+        <effort>${spotbugs.effort}</effort>
+        <threshold>${spotbugs.threshold}}</threshold>
+        <failOnError>true</failOnError>
+        <xmlOutput>true</xmlOutput>
+        <outputEncoding>UTF-8</outputEncoding>
+      </configuration>
+      <executions>
+        <execution>
+          <id>spotbugs-check</id>
+          <phase>verify</phase>
+          <goals>
+            <goal>check</goal>
+          </goals>
+        </execution>
+      </executions>
+    </plugin>
 
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
