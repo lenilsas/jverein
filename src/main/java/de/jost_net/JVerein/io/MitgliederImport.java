@@ -185,6 +185,7 @@ public class MitgliederImport implements Importer
 
       meldeUnbekannteSpalten(results.getMetaData(), zusfeldList,
           eigenschaftList, sekundaerList, monitor);
+      Spalte typSpalte = getMitgliedstypSpalte(results, monitor);
 
       DBTransaction.run(() -> {
         int anz = 0;
@@ -253,7 +254,7 @@ public class MitgliederImport implements Importer
           }
           try
           {
-            String mitgliedstyp = Spalte.ADRESSTYP.getString(results);
+            String mitgliedstyp = typSpalte.getString(results);
             if (mitgliedstyp != null && mitgliedstyp.length() != 0)
             {
               try
@@ -265,7 +266,7 @@ public class MitgliederImport implements Importer
               catch (ObjectNotFoundException e)
               {
                 throw new ApplicationException("Zeile " + anz
-                    + ": Adresstyp nicht vorhanden: " + mitgliedstyp);
+                    + ": Mitgliedstyp nicht vorhanden: " + mitgliedstyp);
               }
             }
             else
@@ -275,7 +276,7 @@ public class MitgliederImport implements Importer
           {
             if (id == null)
             {
-              // Wenn Adresstyp nicht vorhanden speichern wir es als Mitglied
+              // Wenn Mitgliedstyp nicht vorhanden speichern wir es als Mitglied
               m.setMitgliedstyp(Long.valueOf(Mitgliedstyp.MITGLIED));
             }
           }
@@ -1417,6 +1418,7 @@ public class MitgliederImport implements Importer
   {
     ABWEICHENDE_ZAHLERID,
     ADRESSIERUNGSZUSATZ,
+    /** Alter Name von MITGLIEDSTYP, wird weiter angenommen */
     ADRESSTYP,
     ANREDE,
     AUSTRITT,
@@ -1436,6 +1438,7 @@ public class MitgliederImport implements Importer
     MANDATDATUM("Pflichtfeld bei Basislastschrift"),
     MANDATID("Pflichtfeld bei Basislastschrift"),
     MANDATVERSION,
+    MITGLIEDSTYP,
     NAME("Pflichtfeld"),
     ORT,
     PERSONENART,
@@ -1506,6 +1509,35 @@ public class MitgliederImport implements Importer
       throw new ApplicationException(
           "Zeile " + zeile + ": " + spalte + " ist keine ganze Zahl: " + wert);
     }
+  }
+
+  /**
+   * Liefert die Spalte mit dem Mitgliedstyp. Der alte Name adresstyp gilt
+   * weiter, sonst würden Nicht-Mitglieder aus alten Dateien zu Mitgliedern.
+   */
+  private static Spalte getMitgliedstypSpalte(ResultSet results,
+      ProgressMonitor monitor) throws ApplicationException
+  {
+    try
+    {
+      results.findColumn(Spalte.ADRESSTYP.getName());
+    }
+    catch (SQLException e)
+    {
+      return Spalte.MITGLIEDSTYP;
+    }
+    try
+    {
+      results.findColumn(Spalte.MITGLIEDSTYP.getName());
+    }
+    catch (SQLException e)
+    {
+      monitor.log("Hinweis: Die Spalte adresstyp heißt jetzt mitgliedstyp. "
+          + "Der alte Name wird noch angenommen");
+      return Spalte.ADRESSTYP;
+    }
+    throw new ApplicationException("Die Datei enthält mitgliedstyp und den "
+        + "alten Namen adresstyp. Bitte nur mitgliedstyp verwenden.");
   }
 
   /**
@@ -1719,7 +1751,11 @@ public class MitgliederImport implements Importer
     private void pruefeVollzahler(int zeile, String zahlerId)
         throws SQLException, ApplicationException, RemoteException
     {
-      String mitgliedstyp = zelle(Spalte.ADRESSTYP.getName());
+      String mitgliedstyp = zelle(Spalte.MITGLIEDSTYP.getName());
+      if (mitgliedstyp == null)
+      {
+        mitgliedstyp = zelle(Spalte.ADRESSTYP.getName());
+      }
       if (mitgliedstyp != null && !mitgliedstyp.equals(Mitgliedstyp.MITGLIED))
       {
         throw new ApplicationException("Zeile " + zeile

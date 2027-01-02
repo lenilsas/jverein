@@ -10,39 +10,57 @@
  *
  * You should have received a copy of the GNU General Public License along with this program.  If not, 
  * see <http://www.gnu.org/licenses/>.
- *
+ * 
  * heiner@jverein.de
  * www.jverein.de
  **********************************************************************/
-package de.jost_net.JVerein;
-
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
+package de.jost_net.JVerein.keys;
 
 /**
- * Testet den Shutdown.
+ * Abrechnungsausgabe
  */
-@Disabled
-public class ShutdownTest
+public enum SepaAusgabe implements KeyEnum
 {
 
-  /**
-   * Testet den Shutdown.
-   *
-   * @throws Exception
-   */
-  @Test
-  void shutdown() throws Exception
+  SEPA_DATEI(1, "Datei"),
+  HIBISCUS(2, "Hibiscus");
+
+  private final String text;
+
+  private final int key;
+
+  SepaAusgabe(int key, String text)
   {
-    // Muss aus einem extra Test heraus erfolgen
-    Thread t = new Thread()
+    this.key = key;
+    this.text = text;
+  }
+
+  @Override
+  public int getKey()
+  {
+    return key;
+  }
+
+  public String getText()
+  {
+    return text;
+  }
+
+  public static SepaAusgabe getByKey(int key)
+  {
+    for (SepaAusgabe ara : SepaAusgabe.values())
     {
-      @Override
-      public void run()
+      if (ara.getKey() == key)
       {
-        System.exit(0);
+        return ara;
       }
-    };
-    t.start();
+    }
+    return null;
+  }
+
+  @Override
+  public String toString()
+  {
+    return getText();
   }
 }
